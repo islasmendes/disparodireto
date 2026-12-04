@@ -1,52 +1,68 @@
 # DisparoDireto
 
-Disparador direto de WhatsApp usando [Baileys](https://github.com/WhiskeySockets/Baileys) (open source).
+Disparador WhatsApp **multi-instância** com [Baileys](https://github.com/WhiskeySockets/Baileys), no padrão Evolution API.
 
-- Landpage para informar **número de origem**, **destinos** (lista) e **mensagem** (com emojis)
-- Conexão por **código de pareamento** (sem QR code)
-- API no estilo Evolution API / Baileys
+- Crie uma **instância** com o número de origem
+- Conecte **1 vez** (código de pareamento no celular — sem QR)
+- Sessão fica no volume Docker → depois é só disparar
+- Landpage + API REST
 
-## Como rodar
+> WhatsApp exige vincular o aparelho na 1ª conexão da instância. Depois disso, não pede de novo enquanto a sessão existir.
+
+## Docker (recomendado)
 
 ```bash
-npm install
-npm start
+docker compose up -d --build
+# painel: http://127.0.0.1:8080
 ```
 
-Abra `http://localhost:3000`.
+Logs:
 
-## Fluxo
+```bash
+docker compose logs -f
+```
 
-1. Informe o número de origem com DDI (ex: `5511999999999`) e clique em **Conectar**
-2. No celular: WhatsApp → **Aparelhos conectados** → **Conectar um aparelho** → **Conectar com número de telefone**
-3. Digite o código de 8 dígitos exibido na landpage
-4. Cole a lista de destinos, escreva a mensagem e dispare
+## Teste de envio
 
-A sessão fica salva em `sessions/` — na próxima vez reconecta sem novo código.
+```bash
+# cria instância origem=5531998600203 e tenta enviar Olá → 5548984199972
+bash scripts/send-test.sh
+```
 
-## API
+Se aparecer código de pairing, digite no WhatsApp do número origem:
+
+**Aparelhos conectados → Conectar um aparelho → Conectar com número de telefone**
+
+Depois rode o script de novo (a sessão já estará salva).
+
+## API (Evolution-like)
 
 | Método | Rota | Descrição |
 |--------|------|-----------|
-| `GET` | `/api/instance/status` | Status da conexão |
-| `POST` | `/api/instance/connect` | Body: `{ "phoneNumber": "5511..." }` |
-| `POST` | `/api/instance/logout` | Encerra e limpa sessão |
-| `POST` | `/api/message/send` | Body: `{ "destinations": "...", "message": "...", "delayMs": 1500 }` |
-| `GET` | `/api/events` | SSE com status em tempo real |
+| `POST` | `/api/instance/create` | `{ instanceName, number }` |
+| `POST` | `/api/instance/connect/:instance` | Conecta / gera pairing |
+| `GET` | `/api/instance/connectionState/:instance` | Status |
+| `DELETE` | `/api/instance/logout/:instance` | Limpa sessão |
+| `DELETE` | `/api/instance/delete/:instance` | Remove instância |
+| `POST` | `/api/message/sendText/:instance` | `{ number, text }` |
+| `POST` | `/api/message/sendBulk/:instance` | Lista + mensagem |
+| `GET` | `/api/events` | SSE |
 
-Exemplo de envio:
+Exemplo:
 
 ```bash
-curl -X POST http://localhost:3000/api/message/send \
+curl -X POST http://127.0.0.1:8080/api/message/sendText/origem \
   -H 'Content-Type: application/json' \
-  -d '{
-    "destinations": "5511888888888\n5511777777777",
-    "message": "Olá! 👋 Teste DisparoDireto",
-    "delayMs": 2000
-  }'
+  -d '{"number":"5548984199972","text":"Olá"}'
 ```
 
-## Observações
+## Sem Docker
 
-- Use apenas números próprios / com consentimento. Disparo em massa pode violar os termos do WhatsApp.
-- Node.js 20+.
+```bash
+npm install
+PORT=8080 npm start
+```
+
+## Variáveis
+
+Veja `.env.example` (`API_KEY`, `SESSIONS_DIR`, `CORS_ORIGIN`).

@@ -1,12 +1,16 @@
 {
   "name": "disparodireto",
-  "version": "1.0.0",
-  "description": "Disparador direto de WhatsApp com Baileys — pairing por código, sem QR",
+  "version": "1.1.0",
+  "description": "Disparador WhatsApp multi-instância com Baileys (padrão Evolution) + Docker",
   "type": "module",
   "main": "src/server.js",
   "scripts": {
     "start": "node src/server.js",
-    "dev": "node --watch src/server.js"
+    "dev": "node --watch src/server.js",
+    "docker:up": "docker compose up -d --build",
+    "docker:down": "docker compose down",
+    "docker:logs": "docker compose logs -f",
+    "test:send": "bash scripts/send-test.sh"
   },
   "engines": {
     "node": ">=20"
@@ -14,8 +18,9 @@
   "keywords": [
     "whatsapp",
     "baileys",
-    "disparo",
-    "evolution-api"
+    "evolution-api",
+    "instancias",
+    "docker"
   ],
   "license": "MIT",
   "dependencies": {

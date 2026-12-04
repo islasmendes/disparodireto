@@ -2,8 +2,9 @@ const statusBar = document.getElementById('statusBar');
 const statusText = document.getElementById('statusText');
 const pairingBox = document.getElementById('pairingBox');
 const pairingCode = document.getElementById('pairingCode');
-const connectForm = document.getElementById('connectForm');
+const createForm = document.getElementById('createForm');
 const sendForm = document.getElementById('sendForm');
+const instanceNameInput = document.getElementById('instanceName');
 const originInput = document.getElementById('origin');
 const connectBtn = document.getElementById('connectBtn');
 const logoutBtn = document.getElementById('logoutBtn');
@@ -16,38 +17,44 @@ const resultsList = document.getElementById('resultsList');
 const STATUS_LABELS = {
   disconnected: 'Desconectado',
   connecting: 'Conectando…',
-  pairing: 'Aguardando pareamento',
-  connected: 'Conectado',
+  pairing: 'Aguardando pairing (1x)',
+  connected: 'Conectado — pode disparar',
   error: 'Erro',
 };
 
-function applyState(state) {
-  if (!state) return;
+let currentInstance = instanceNameInput.value.trim() || 'origem';
+
+function applyInstance(state) {
+  if (!state) {
+    statusBar.dataset.status = 'disconnected';
+    statusText.textContent = 'Nenhuma instância';
+    sendBtn.disabled = true;
+    pairingBox.hidden = true;
+    return;
+  }
+
+  currentInstance = state.instance || currentInstance;
+  instanceNameInput.value = currentInstance;
+  if (state.number) originInput.value = state.number;
 
   const status = state.status || 'disconnected';
   statusBar.dataset.status = status;
-  statusText.textContent = STATUS_LABELS[status] || status;
-
-  if (state.originNumber && !originInput.value) {
-    originInput.value = state.originNumber;
-  }
+  statusText.textContent = `${currentInstance}: ${STATUS_LABELS[status] || status}`;
 
   if (status === 'pairing' && state.pairingCode) {
     pairingBox.hidden = false;
     pairingCode.textContent = state.pairingCode;
   } else if (status === 'connected') {
     pairingBox.hidden = true;
-  } else if (status === 'disconnected' || status === 'error') {
-    if (!state.pairingCode) pairingBox.hidden = true;
+  } else if (!state.pairingCode) {
+    pairingBox.hidden = true;
   }
 
   if (state.lastError && status === 'error') {
-    statusText.textContent = `${STATUS_LABELS.error}: ${state.lastError}`;
+    statusText.textContent = `${currentInstance}: ${state.lastError}`;
   }
 
-  const connected = status === 'connected';
-  sendBtn.disabled = !connected || Boolean(state.sendJob?.running);
-  connectBtn.disabled = status === 'connecting' || status === 'pairing';
+  sendBtn.disabled = status !== 'connected' || Boolean(state.sendJob?.running);
 
   if (state.sendJob) {
     jobBox.hidden = false;
@@ -55,21 +62,27 @@ function applyState(state) {
     const done = sent + failed;
     const pct = total ? Math.round((done / total) * 100) : 0;
     progressFill.style.width = `${pct}%`;
+    jobSummary.textContent = running
+      ? `Enviando ${done}/${total}…`
+      : finished
+        ? `Concluído: ${sent} ok, ${failed} falha(s).`
+        : 'Aguardando…';
 
-    if (running) {
-      jobSummary.textContent = `Enviando ${done}/${total}… (${sent} ok, ${failed} falha)`;
-    } else if (finished) {
-      jobSummary.textContent = `Concluído: ${sent} enviadas, ${failed} falhas de ${total}.`;
-    }
-
-    resultsList.innerHTML = (results || [])
+    const list = results || [];
+    const last = list.slice(-30);
+    resultsList.innerHTML = last
       .map((r) => {
         const cls = r.ok ? 'ok' : 'fail';
-        const label = r.ok ? 'enviado' : r.error || 'falha';
-        return `<li class="${cls}">${r.phone || '—'} — ${label}</li>`;
+        return `<li class="${cls}">${r.phone || '—'} — ${r.ok ? 'enviado' : r.error || 'falha'}</li>`;
       })
       .join('');
   }
+}
+
+function pickInstance(snap) {
+  const list = snap?.instances || [];
+  const name = instanceNameInput.value.trim() || currentInstance;
+  return list.find((i) => i.instance === name) || list[0] || null;
 }
 
 async function api(path, options = {}) {
@@ -88,36 +101,68 @@ function connectEvents() {
   const es = new EventSource('/api/events');
   es.onmessage = (ev) => {
     try {
-      applyState(JSON.parse(ev.data));
+      applyInstance(pickInstance(JSON.parse(ev.data)));
     } catch {
       // ignore
     }
   };
-  es.onerror = () => {
-    // Browser reconecta automaticamente
-  };
 }
 
-connectForm.addEventListener('submit', async (e) => {
+createForm.addEventListener('submit', async (e) => {
   e.preventDefault();
-  connectBtn.disabled = true;
+  currentInstance = instanceNameInput.value.trim();
   try {
-    const json = await api('/instance/connect', {
+    const json = await api('/instance/create', {
       method: 'POST',
-      body: JSON.stringify({ phoneNumber: originInput.value.trim() }),
+      body: JSON.stringify({
+        instanceName: currentInstance,
+        number: originInput.value.trim(),
+      }),
     });
-    applyState(json.data);
+    applyInstance(json.data);
+  } catch (err) {
+    // se já existe, só seleciona
+    try {
+      const st = await api(`/instance/connectionState/${currentInstance}`);
+      applyInstance(st.data);
+    } catch {
+      alert(err.message);
+    }
+  }
+});
+
+connectBtn.addEventListener('click', async () => {
+  currentInstance = instanceNameInput.value.trim();
+  try {
+    // garante criação
+    try {
+      await api('/instance/create', {
+        method: 'POST',
+        body: JSON.stringify({
+          instanceName: currentInstance,
+          number: originInput.value.trim(),
+        }),
+      });
+    } catch {
+      // já existe
+    }
+    const json = await api(`/instance/connect/${currentInstance}`, {
+      method: 'POST',
+      body: JSON.stringify({ number: originInput.value.trim() }),
+    });
+    applyInstance(json.data);
   } catch (err) {
     alert(err.message);
-    connectBtn.disabled = false;
   }
 });
 
 logoutBtn.addEventListener('click', async () => {
+  currentInstance = instanceNameInput.value.trim();
   try {
-    const json = await api('/instance/logout', { method: 'POST', body: '{}' });
-    applyState(json.data);
-    pairingBox.hidden = true;
+    const json = await api(`/instance/logout/${currentInstance}`, {
+      method: 'DELETE',
+    });
+    applyInstance(json.data);
   } catch (err) {
     alert(err.message);
   }
@@ -125,9 +170,10 @@ logoutBtn.addEventListener('click', async () => {
 
 sendForm.addEventListener('submit', async (e) => {
   e.preventDefault();
+  currentInstance = instanceNameInput.value.trim();
   sendBtn.disabled = true;
   try {
-    const json = await api('/message/send', {
+    const json = await api(`/message/sendBulk/${currentInstance}`, {
       method: 'POST',
       body: JSON.stringify({
         destinations: document.getElementById('destinations').value,
@@ -135,7 +181,7 @@ sendForm.addEventListener('submit', async (e) => {
         delayMs: Number(document.getElementById('delayMs').value) || 1500,
       }),
     });
-    applyState(json.data);
+    applyInstance(json.data);
   } catch (err) {
     alert(err.message);
     sendBtn.disabled = false;
@@ -143,6 +189,6 @@ sendForm.addEventListener('submit', async (e) => {
 });
 
 connectEvents();
-api('/instance/status')
-  .then((json) => applyState(json.data))
+api('/status')
+  .then((json) => applyInstance(pickInstance(json.data)))
   .catch(() => {});

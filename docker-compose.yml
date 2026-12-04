@@ -1,0 +1,21 @@
+services:
+  disparodireto:
+    build: .
+    container_name: disparodireto
+    # Host network: Baileys precisa alcançar web.whatsapp.com (bridge bloqueia neste ambiente)
+    network_mode: host
+    environment:
+      PORT: "8080"
+      HOST: "127.0.0.1"
+      SESSIONS_DIR: /app/sessions
+      # Defina uma chave em produção. Vazio = liberado (dev).
+      API_KEY: ${API_KEY:-}
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+      CORS_ORIGIN: ${CORS_ORIGIN:-}
+    volumes:
+      # Sessões Baileys persistem — depois do 1º pairing, só dispara
+      - disparodireto_sessions:/app/sessions
+    restart: unless-stopped
+
+volumes:
+  disparodireto_sessions:

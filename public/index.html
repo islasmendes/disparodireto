@@ -3,10 +3,10 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>DisparoDireto — WhatsApp sem QR</title>
+    <title>DisparoDireto — Instâncias Baileys</title>
     <meta
       name="description"
-      content="Dispare mensagens no WhatsApp com Baileys. Conecte o número de origem por código, informe destinos e envie."
+      content="Disparo WhatsApp com instâncias Baileys (padrão Evolution). Pareia 1x, depois só dispara."
     />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -25,18 +25,19 @@
 
     <header class="topbar">
       <a class="logo-mark" href="#topo">DisparoDireto</a>
-      <a class="top-link" href="#painel">Abrir painel</a>
+      <a class="top-link" href="#painel">Instâncias</a>
     </header>
 
     <main id="topo">
       <section class="hero">
         <p class="brand-hero">DisparoDireto</p>
-        <h1>Mensagens no WhatsApp, direto do navegador.</h1>
+        <h1>Instâncias Baileys. Disparo direto.</h1>
         <p class="lede">
-          Conecte o número de origem por código (sem QR), cole a lista de destinos e dispare.
+          Crie a instância com o número de origem, pareie uma vez, e dispare para
+          lista — igual Evolution, no nosso código.
         </p>
         <div class="cta-row">
-          <a class="btn btn-primary" href="#painel">Começar disparo</a>
+          <a class="btn btn-primary" href="#painel">Abrir painel</a>
           <a class="btn btn-ghost" href="#como">Como funciona</a>
         </div>
         <div class="hero-plane" aria-hidden="true">
@@ -71,92 +72,79 @@
       </section>
 
       <section id="como" class="how">
-        <h2>Três passos. Sem QR code.</h2>
+        <h2>Modelo de instâncias</h2>
         <p class="section-copy">
-          Pareamento por código no aparelho de origem — o mesmo fluxo do Baileys / Evolution API.
+          Baileys por baixo. Sessão salva em volume Docker. Depois do 1º vínculo,
+          só chama a API e envia — sem QR de novo.
         </p>
         <ol class="steps">
-          <li>
-            <span>01</span>
-            Informe o número de origem e gere o código de 8 dígitos.
-          </li>
-          <li>
-            <span>02</span>
-            No WhatsApp: Aparelhos conectados → Conectar com número de telefone.
-          </li>
-          <li>
-            <span>03</span>
-            Cole destinos, escreva a mensagem (emojis liberados) e dispare.
-          </li>
+          <li><span>01</span> Crie a instância com o número origem (ex: 5531998600203).</li>
+          <li><span>02</span> Conecte 1x com código no celular (Aparelhos conectados).</li>
+          <li><span>03</span> Dispare para destinos via painel ou <code>/message/sendText</code>.</li>
         </ol>
       </section>
 
       <section id="painel" class="panel">
-        <h2>Painel de disparo</h2>
-        <p class="section-copy">Origem, destinos e mensagem — tudo em um fluxo.</p>
+        <h2>Painel de instâncias</h2>
+        <p class="section-copy">Origem → conectar → destinos → mensagem.</p>
 
-        <div class="status-bar" id="statusBar" data-status="disconnected">
-          <span class="status-dot"></span>
-          <span id="statusText">Desconectado</span>
-        </div>
+        <form id="createForm" class="block">
+          <h3>Criar / selecionar instância</h3>
+          <label for="instanceName">Nome da instância</label>
+          <input id="instanceName" value="origem" required />
 
-        <form id="connectForm" class="block">
-          <h3>Número de origem</h3>
-          <label for="origin">WhatsApp que vai enviar (DDI + DDD + número)</label>
+          <label for="origin">Número origem (DDI + DDD + 9…)</label>
           <div class="row">
             <input
               id="origin"
-              name="origin"
               type="tel"
               inputmode="numeric"
-              placeholder="5511999999999"
-              autocomplete="tel"
+              placeholder="5531998600203"
+              value="5531998600203"
               required
             />
-            <button type="submit" class="btn btn-primary" id="connectBtn">Conectar</button>
-            <button type="button" class="btn btn-ghost" id="logoutBtn">Sair</button>
+            <button type="submit" class="btn btn-primary" id="createBtn">Criar</button>
+            <button type="button" class="btn btn-ghost" id="connectBtn">Conectar</button>
+            <button type="button" class="btn btn-ghost" id="logoutBtn">Logout</button>
           </div>
+
+          <div class="status-bar" id="statusBar" data-status="disconnected">
+            <span class="status-dot"></span>
+            <span id="statusText">Nenhuma instância</span>
+          </div>
+
           <div class="pairing" id="pairingBox" hidden>
-            <p>Digite este código no celular:</p>
+            <p>Código para digitar no WhatsApp da origem (só 1ª vez):</p>
             <p class="pairing-code" id="pairingCode">----</p>
           </div>
         </form>
 
         <form id="sendForm" class="block">
-          <h3>Destinos e mensagem</h3>
-          <label for="destinations">Números de destino (um por linha, ou separados por vírgula)</label>
+          <h3>Disparo</h3>
+          <label for="destinations">Destinos (lista)</label>
           <textarea
             id="destinations"
-            name="destinations"
-            rows="5"
-            placeholder="5511888888888&#10;5511777777777&#10;5511666666666"
+            rows="4"
+            placeholder="5548984199972"
             required
-          ></textarea>
+          >5548984199972</textarea>
 
           <label for="message">Mensagem</label>
-          <textarea
-            id="message"
-            name="message"
-            rows="4"
-            placeholder="Olá! 👋 Esta é uma mensagem do DisparoDireto."
-            required
-          ></textarea>
+          <textarea id="message" rows="3" required>Olá</textarea>
 
-          <label for="delayMs">Intervalo entre envios (ms)</label>
-          <input id="delayMs" name="delayMs" type="number" min="500" step="100" value="1500" />
+          <label for="delayMs">Intervalo (ms)</label>
+          <input id="delayMs" type="number" min="500" step="100" value="1500" />
 
           <div class="row">
             <button type="submit" class="btn btn-primary" id="sendBtn" disabled>
-              Disparar mensagens
+              Disparar
             </button>
           </div>
         </form>
 
         <div class="block" id="jobBox" hidden>
-          <h3>Progresso do disparo</h3>
-          <div class="progress-track">
-            <div class="progress-fill" id="progressFill"></div>
-          </div>
+          <h3>Progresso</h3>
+          <div class="progress-track"><div class="progress-fill" id="progressFill"></div></div>
           <p id="jobSummary">Aguardando…</p>
           <ul class="results" id="resultsList"></ul>
         </div>
@@ -164,9 +152,8 @@
     </main>
 
     <footer class="footer">
-      <p>DisparoDireto · Baileys open source · pairing code, sem QR</p>
+      <p>DisparoDireto · instâncias Baileys · Docker local · padrão Evolution</p>
     </footer>
-
     <script src="/app.js" type="module"></script>
   </body>
 </html>

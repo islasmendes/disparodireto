@@ -1,26 +1,42 @@
 import { Router } from 'express';
-import { whatsappService } from '../services/whatsapp.js';
+import { instanceManager } from '../services/instanceManager.js';
 import { parseDestinationList } from '../utils/phone.js';
 
 const router = Router();
 
-/** GET /api/instance/status — estado da conexão (padrão Evolution-like) */
-router.get('/instance/status', (_req, res) => {
-  res.json({ success: true, data: whatsappService.getState() });
+/** Lista instâncias */
+router.get('/instance/fetchInstances', (_req, res) => {
+  res.json({ success: true, data: instanceManager.list() });
 });
 
-/** POST /api/instance/connect — conecta número origem via pairing code (sem QR) */
-router.post('/instance/connect', async (req, res) => {
+/** Cria instância (Evolution-like) */
+router.post('/instance/create', (req, res) => {
   try {
-    const { phoneNumber, number, origin } = req.body || {};
-    const phone = phoneNumber || number || origin;
-    const data = await whatsappService.connect(phone);
+    const { instanceName, instance, name, number, phoneNumber, origin } =
+      req.body || {};
+    const data = instanceManager.create({
+      instanceName: instanceName || instance || name,
+      number: number || phoneNumber || origin,
+    });
+    res.json({ success: true, data });
+  } catch (err) {
+    res.status(400).json({ success: false, error: err.message });
+  }
+});
+
+/** Conecta / gera pairing da instância */
+router.get('/instance/connect/:instance', async (req, res) => {
+  try {
+    const number = req.query.number || req.query.phone;
+    const data = await instanceManager.connect(req.params.instance, number);
     res.json({
       success: true,
       message:
         data.status === 'pairing'
-          ? 'Código de pareamento gerado. Digite no WhatsApp: Aparelhos conectados → Conectar com número.'
-          : 'Conectando…',
+          ? 'Digite o código no WhatsApp: Aparelhos conectados → Conectar com número'
+          : data.status === 'connected'
+            ? 'Instância já conectada — pode disparar'
+            : 'Conectando…',
       data,
     });
   } catch (err) {
@@ -28,41 +44,90 @@ router.post('/instance/connect', async (req, res) => {
   }
 });
 
-/** POST /api/instance/logout — desconecta e limpa sessão */
-router.post('/instance/logout', async (_req, res) => {
+router.post('/instance/connect/:instance', async (req, res) => {
   try {
-    const data = await whatsappService.logout();
+    const { number, phoneNumber, origin } = req.body || {};
+    const data = await instanceManager.connect(
+      req.params.instance,
+      number || phoneNumber || origin
+    );
     res.json({ success: true, data });
   } catch (err) {
-    res.status(500).json({ success: false, error: err.message });
+    res.status(400).json({ success: false, error: err.message });
+  }
+});
+
+/** Estado da conexão */
+router.get('/instance/connectionState/:instance', (req, res) => {
+  try {
+    const data = instanceManager.get(req.params.instance).getState();
+    res.json({ success: true, data });
+  } catch (err) {
+    res.status(404).json({ success: false, error: err.message });
+  }
+});
+
+/** Logout (mantém registro da instância, limpa sessão) */
+router.delete('/instance/logout/:instance', async (req, res) => {
+  try {
+    const data = await instanceManager.logout(req.params.instance);
+    res.json({ success: true, data });
+  } catch (err) {
+    res.status(400).json({ success: false, error: err.message });
+  }
+});
+
+/** Remove instância */
+router.delete('/instance/delete/:instance', async (req, res) => {
+  try {
+    const data = await instanceManager.delete(req.params.instance);
+    res.json({ success: true, data });
+  } catch (err) {
+    res.status(400).json({ success: false, error: err.message });
   }
 });
 
 /**
- * POST /api/message/send
- * Body: { destinations | numbers | to, message | text, delayMs? }
+ * Envio texto — Evolution-like
+ * POST /message/sendText/:instance  { number, text }
  */
-router.post('/message/send', async (req, res) => {
+router.post('/message/sendText/:instance', async (req, res) => {
   try {
-    const body = req.body || {};
-    const destinations = parseDestinationList(
-      body.destinations ?? body.numbers ?? body.to ?? body.destination
-    );
-    const message = body.message ?? body.text ?? body.mensagem;
-    const delayMs = body.delayMs ?? body.delay ?? 1500;
-
-    const data = await whatsappService.sendBulk({ destinations, message, delayMs });
-    res.json({
-      success: true,
-      message: 'Disparo iniciado',
-      data,
+    const { number, text, message } = req.body || {};
+    const data = await instanceManager.sendText(req.params.instance, {
+      number,
+      text: text ?? message,
     });
+    res.json({ success: true, data });
   } catch (err) {
     res.status(400).json({ success: false, error: err.message });
   }
 });
 
-/** GET /api/events — SSE com status em tempo real */
+/** Disparo em lista */
+router.post('/message/sendBulk/:instance', async (req, res) => {
+  try {
+    const body = req.body || {};
+    const destinations = parseDestinationList(
+      body.destinations ?? body.numbers ?? body.to
+    );
+    const data = await instanceManager.sendBulk(req.params.instance, {
+      destinations,
+      message: body.message ?? body.text,
+      delayMs: body.delayMs ?? body.delay ?? 1500,
+    });
+    res.json({ success: true, message: 'Disparo iniciado', data });
+  } catch (err) {
+    res.status(400).json({ success: false, error: err.message });
+  }
+});
+
+/** Snapshot geral (landpage) */
+router.get('/status', (_req, res) => {
+  res.json({ success: true, data: instanceManager.snapshot() });
+});
+
+/** SSE */
 router.get('/events', (req, res) => {
   res.setHeader('Content-Type', 'text/event-stream');
   res.setHeader('Cache-Control', 'no-cache');
@@ -73,10 +138,8 @@ router.get('/events', (req, res) => {
     res.write(`data: ${JSON.stringify(state)}\n\n`);
   };
 
-  const unsubscribe = whatsappService.subscribe(send);
-  const heartbeat = setInterval(() => {
-    res.write(': ping\n\n');
-  }, 25000);
+  const unsubscribe = instanceManager.subscribe(send);
+  const heartbeat = setInterval(() => res.write(': ping\n\n'), 25000);
 
   req.on('close', () => {
     clearInterval(heartbeat);
