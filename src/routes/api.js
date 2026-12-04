@@ -1,8 +1,67 @@
 import { Router } from 'express';
 import { instanceManager } from '../services/instanceManager.js';
+import { robot } from '../services/robot.js';
 import { parseDestinationList } from '../utils/phone.js';
 
 const router = Router();
+
+/* ========== ROBÔ (API principal) ========== */
+
+router.get('/robot/status', (_req, res) => {
+  res.json({ success: true, data: robot.status() });
+});
+
+/** Liga o robô no número origem */
+router.post('/robot/start', async (req, res) => {
+  try {
+    const { number, phoneNumber, origin } = req.body || {};
+    const data = await robot.start(number || phoneNumber || origin);
+    res.json({
+      success: true,
+      message:
+        data.status === 'pairing'
+          ? 'Robô gerou o código. Digite no WhatsApp do número origem (1ª vez).'
+          : data.status === 'connected'
+            ? 'Robô ligado — pode enviar.'
+            : 'Ligando robô…',
+      data,
+    });
+  } catch (err) {
+    res.status(400).json({ success: false, error: err.message });
+  }
+});
+
+/** Desliga / limpa sessão */
+router.post('/robot/stop', async (_req, res) => {
+  try {
+    const data = await robot.stop();
+    res.json({ success: true, data });
+  } catch (err) {
+    res.status(400).json({ success: false, error: err.message });
+  }
+});
+
+/**
+ * Envio do robô
+ * Body: { to | destinations, text | message, delayMs? }
+ */
+router.post('/robot/send', async (req, res) => {
+  try {
+    const body = req.body || {};
+    const data = await robot.send({
+      to: body.to ?? body.number ?? body.destino,
+      destinations: body.destinations ?? body.numbers,
+      text: body.text ?? body.message ?? body.mensagem,
+      message: body.message ?? body.text,
+      delayMs: body.delayMs ?? body.delay,
+    });
+    res.json({ success: true, message: 'Enviado / disparo iniciado', data });
+  } catch (err) {
+    res.status(400).json({ success: false, error: err.message });
+  }
+});
+
+/* ========== Instâncias (Evolution-like) ========== */
 
 /** Lista instâncias */
 router.get('/instance/fetchInstances', (_req, res) => {

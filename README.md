@@ -1,68 +1,38 @@
-# DisparoDireto
+# DisparoDireto — Robô WhatsApp
 
-Disparador WhatsApp **multi-instância** com [Baileys](https://github.com/WhiskeySockets/Baileys), no padrão Evolution API.
+Robô próprio de disparo com [Baileys](https://github.com/WhiskeySockets/Baileys) (open source).
 
-- Crie uma **instância** com o número de origem
-- Conecte **1 vez** (código de pareamento no celular — sem QR)
-- Sessão fica no volume Docker → depois é só disparar
-- Landpage + API REST
+1. **Ligar** o robô no número de origem (1ª vez: código no celular)
+2. Sessão fica no volume Docker
+3. **Enviar** mensagens pela landpage ou API — sem pedir código de novo
 
-> WhatsApp exige vincular o aparelho na 1ª conexão da instância. Depois disso, não pede de novo enquanto a sessão existir.
-
-## Docker (recomendado)
+## Docker
 
 ```bash
 docker compose up -d --build
 # painel: http://127.0.0.1:8080
 ```
 
-Logs:
+## API do robô
+
+| Método | Rota | Body |
+|--------|------|------|
+| `GET` | `/api/robot/status` | — |
+| `POST` | `/api/robot/start` | `{ "number": "5531998600203" }` |
+| `POST` | `/api/robot/send` | `{ "to": "5548984199972", "text": "Olá" }` |
+| `POST` | `/api/robot/stop` | — |
+
+Também há rotas Evolution-like em `/api/instance/*` e `/api/message/*`.
+
+## Teste rápido
 
 ```bash
-docker compose logs -f
+bash scripts/robot-send.sh
+# ORIGIN=5531998600203 DEST=5548984199972 MSG=Olá
 ```
 
-## Teste de envio
+Na 1ª execução, digite o código no WhatsApp do número origem e rode de novo.
 
-```bash
-# cria instância origem=5531998600203 e tenta enviar Olá → 5548984199972
-bash scripts/send-test.sh
-```
+## Observação
 
-Se aparecer código de pairing, digite no WhatsApp do número origem:
-
-**Aparelhos conectados → Conectar um aparelho → Conectar com número de telefone**
-
-Depois rode o script de novo (a sessão já estará salva).
-
-## API (Evolution-like)
-
-| Método | Rota | Descrição |
-|--------|------|-----------|
-| `POST` | `/api/instance/create` | `{ instanceName, number }` |
-| `POST` | `/api/instance/connect/:instance` | Conecta / gera pairing |
-| `GET` | `/api/instance/connectionState/:instance` | Status |
-| `DELETE` | `/api/instance/logout/:instance` | Limpa sessão |
-| `DELETE` | `/api/instance/delete/:instance` | Remove instância |
-| `POST` | `/api/message/sendText/:instance` | `{ number, text }` |
-| `POST` | `/api/message/sendBulk/:instance` | Lista + mensagem |
-| `GET` | `/api/events` | SSE |
-
-Exemplo:
-
-```bash
-curl -X POST http://127.0.0.1:8080/api/message/sendText/origem \
-  -H 'Content-Type: application/json' \
-  -d '{"number":"5548984199972","text":"Olá"}'
-```
-
-## Sem Docker
-
-```bash
-npm install
-PORT=8080 npm start
-```
-
-## Variáveis
-
-Veja `.env.example` (`API_KEY`, `SESSIONS_DIR`, `CORS_ORIGIN`).
+O WhatsApp exige vincular o aparelho **uma vez** por sessão (igual Evolution / WhatsApp Web). Depois disso o robô envia direto.

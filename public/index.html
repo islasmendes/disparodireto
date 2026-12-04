@@ -3,10 +3,10 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>DisparoDireto — Instâncias Baileys</title>
+    <title>DisparoDireto — Robô WhatsApp</title>
     <meta
       name="description"
-      content="Disparo WhatsApp com instâncias Baileys (padrão Evolution). Pareia 1x, depois só dispara."
+      content="Robô próprio de disparo WhatsApp com Baileys. Ligue uma vez e envie."
     />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -25,19 +25,19 @@
 
     <header class="topbar">
       <a class="logo-mark" href="#topo">DisparoDireto</a>
-      <a class="top-link" href="#painel">Instâncias</a>
+      <a class="top-link" href="#robo">Abrir robô</a>
     </header>
 
     <main id="topo">
       <section class="hero">
         <p class="brand-hero">DisparoDireto</p>
-        <h1>Instâncias Baileys. Disparo direto.</h1>
+        <h1>Seu robô de WhatsApp.</h1>
         <p class="lede">
-          Crie a instância com o número de origem, pareie uma vez, e dispare para
-          lista — igual Evolution, no nosso código.
+          Motor Baileys open source. Ligue o número origem uma vez; depois o robô
+          dispara as mensagens.
         </p>
         <div class="cta-row">
-          <a class="btn btn-primary" href="#painel">Abrir painel</a>
+          <a class="btn btn-primary" href="#robo">Ligar robô</a>
           <a class="btn btn-ghost" href="#como">Como funciona</a>
         </div>
         <div class="hero-plane" aria-hidden="true">
@@ -72,87 +72,78 @@
       </section>
 
       <section id="como" class="how">
-        <h2>Modelo de instâncias</h2>
+        <h2>Robô próprio</h2>
         <p class="section-copy">
-          Baileys por baixo. Sessão salva em volume Docker. Depois do 1º vínculo,
-          só chama a API e envia — sem QR de novo.
+          Não é API de terceiros. É o nosso serviço com Baileys, sessão no Docker e
+          painel de disparo.
         </p>
         <ol class="steps">
-          <li><span>01</span> Crie a instância com o número origem (ex: 5531998600203).</li>
-          <li><span>02</span> Conecte 1x com código no celular (Aparelhos conectados).</li>
-          <li><span>03</span> Dispare para destinos via painel ou <code>/message/sendText</code>.</li>
+          <li><span>01</span> Informe o número do robô (origem) e clique em Ligar.</li>
+          <li><span>02</span> Na 1ª vez, digite o código no WhatsApp desse número.</li>
+          <li><span>03</span> Destinos + mensagem → o robô envia.</li>
         </ol>
       </section>
 
-      <section id="painel" class="panel">
-        <h2>Painel de instâncias</h2>
-        <p class="section-copy">Origem → conectar → destinos → mensagem.</p>
+      <section id="robo" class="panel">
+        <h2>Painel do robô</h2>
+        <p class="section-copy">Controle direto: ligar, enviar, desligar.</p>
 
-        <form id="createForm" class="block">
-          <h3>Criar / selecionar instância</h3>
-          <label for="instanceName">Nome da instância</label>
-          <input id="instanceName" value="origem" required />
+        <div class="status-bar" id="statusBar" data-status="disconnected">
+          <span class="status-dot"></span>
+          <span id="statusText">Robô desligado</span>
+        </div>
 
-          <label for="origin">Número origem (DDI + DDD + 9…)</label>
+        <form id="startForm" class="block">
+          <h3>Número do robô (origem)</h3>
+          <label for="origin">DDI + DDD + número (ex.: 5531998600203)</label>
           <div class="row">
             <input
               id="origin"
               type="tel"
               inputmode="numeric"
-              placeholder="5531998600203"
               value="5531998600203"
               required
             />
-            <button type="submit" class="btn btn-primary" id="createBtn">Criar</button>
-            <button type="button" class="btn btn-ghost" id="connectBtn">Conectar</button>
-            <button type="button" class="btn btn-ghost" id="logoutBtn">Logout</button>
+            <button type="submit" class="btn btn-primary" id="startBtn">Ligar robô</button>
+            <button type="button" class="btn btn-ghost" id="stopBtn">Desligar</button>
           </div>
-
-          <div class="status-bar" id="statusBar" data-status="disconnected">
-            <span class="status-dot"></span>
-            <span id="statusText">Nenhuma instância</span>
-          </div>
-
           <div class="pairing" id="pairingBox" hidden>
-            <p>Código para digitar no WhatsApp da origem (só 1ª vez):</p>
+            <p>Código (só na 1ª ligação deste número):</p>
             <p class="pairing-code" id="pairingCode">----</p>
+            <p class="hint">WhatsApp → Aparelhos conectados → Conectar com número</p>
           </div>
         </form>
 
         <form id="sendForm" class="block">
-          <h3>Disparo</h3>
-          <label for="destinations">Destinos (lista)</label>
-          <textarea
-            id="destinations"
-            rows="4"
-            placeholder="5548984199972"
-            required
-          >5548984199972</textarea>
+          <h3>Enviar mensagem</h3>
+          <label for="destinations">Destino(s)</label>
+          <textarea id="destinations" rows="3" required>5548984199972</textarea>
 
           <label for="message">Mensagem</label>
           <textarea id="message" rows="3" required>Olá</textarea>
 
-          <label for="delayMs">Intervalo (ms)</label>
+          <label for="delayMs">Intervalo entre envios (ms)</label>
           <input id="delayMs" type="number" min="500" step="100" value="1500" />
 
           <div class="row">
             <button type="submit" class="btn btn-primary" id="sendBtn" disabled>
-              Disparar
+              Robô, enviar
             </button>
           </div>
         </form>
 
         <div class="block" id="jobBox" hidden>
-          <h3>Progresso</h3>
+          <h3>Resultado</h3>
           <div class="progress-track"><div class="progress-fill" id="progressFill"></div></div>
-          <p id="jobSummary">Aguardando…</p>
+          <p id="jobSummary">—</p>
           <ul class="results" id="resultsList"></ul>
+          <pre id="lastSend" class="last-send" hidden></pre>
         </div>
       </section>
     </main>
 
     <footer class="footer">
-      <p>DisparoDireto · instâncias Baileys · Docker local · padrão Evolution</p>
+      <p>DisparoDireto Robô · Baileys · Docker · API /api/robot/*</p>
     </footer>
     <script src="/app.js" type="module"></script>
   </body>
