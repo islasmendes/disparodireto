@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>DisparoDireto — WhatsApp sem QR</title>
+    <meta
+      name="description"
+      content="Dispare mensagens no WhatsApp com Baileys. Conecte o número de origem por código, informe destinos e envie."
+    />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&family=Syne:wght@600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="/styles.css" />
+  </head>
+  <body>
+    <div class="atmosphere" aria-hidden="true">
+      <div class="orb orb-a"></div>
+      <div class="orb orb-b"></div>
+      <div class="signal-grid"></div>
+    </div>
+
+    <header class="topbar">
+      <a class="logo-mark" href="#topo">DisparoDireto</a>
+      <a class="top-link" href="#painel">Abrir painel</a>
+    </header>
+
+    <main id="topo">
+      <section class="hero">
+        <p class="brand-hero">DisparoDireto</p>
+        <h1>Mensagens no WhatsApp, direto do navegador.</h1>
+        <p class="lede">
+          Conecte o número de origem por código (sem QR), cole a lista de destinos e dispare.
+        </p>
+        <div class="cta-row">
+          <a class="btn btn-primary" href="#painel">Começar disparo</a>
+          <a class="btn btn-ghost" href="#como">Como funciona</a>
+        </div>
+        <div class="hero-plane" aria-hidden="true">
+          <svg viewBox="0 0 1200 420" preserveAspectRatio="xMidYMid slice">
+            <defs>
+              <linearGradient id="wave" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" stop-color="#0f6b4c" stop-opacity="0.35" />
+                <stop offset="55%" stop-color="#1f9d6a" stop-opacity="0.55" />
+                <stop offset="100%" stop-color="#8fd9b5" stop-opacity="0.2" />
+              </linearGradient>
+            </defs>
+            <path
+              class="wave-path"
+              fill="url(#wave)"
+              d="M0,260 C180,180 320,320 480,240 C640,160 780,300 960,220 C1080,170 1140,190 1200,160 L1200,420 L0,420 Z"
+            />
+            <path
+              class="wave-path delay"
+              fill="none"
+              stroke="#0f6b4c"
+              stroke-opacity="0.35"
+              stroke-width="2"
+              d="M0,200 C200,120 360,280 540,190 C720,100 860,250 1040,170 C1120,130 1160,140 1200,120"
+            />
+            <g class="pulses">
+              <circle cx="860" cy="150" r="8" fill="#0f6b4c" />
+              <circle class="ring" cx="860" cy="150" r="18" fill="none" stroke="#0f6b4c" />
+              <circle class="ring late" cx="860" cy="150" r="32" fill="none" stroke="#1f9d6a" />
+            </g>
+          </svg>
+        </div>
+      </section>
+
+      <section id="como" class="how">
+        <h2>Três passos. Sem QR code.</h2>
+        <p class="section-copy">
+          Pareamento por código no aparelho de origem — o mesmo fluxo do Baileys / Evolution API.
+        </p>
+        <ol class="steps">
+          <li>
+            <span>01</span>
+            Informe o número de origem e gere o código de 8 dígitos.
+          </li>
+          <li>
+            <span>02</span>
+            No WhatsApp: Aparelhos conectados → Conectar com número de telefone.
+          </li>
+          <li>
+            <span>03</span>
+            Cole destinos, escreva a mensagem (emojis liberados) e dispare.
+          </li>
+        </ol>
+      </section>
+
+      <section id="painel" class="panel">
+        <h2>Painel de disparo</h2>
+        <p class="section-copy">Origem, destinos e mensagem — tudo em um fluxo.</p>
+
+        <div class="status-bar" id="statusBar" data-status="disconnected">
+          <span class="status-dot"></span>
+          <span id="statusText">Desconectado</span>
+        </div>
+
+        <form id="connectForm" class="block">
+          <h3>Número de origem</h3>
+          <label for="origin">WhatsApp que vai enviar (DDI + DDD + número)</label>
+          <div class="row">
+            <input
+              id="origin"
+              name="origin"
+              type="tel"
+              inputmode="numeric"
+              placeholder="5511999999999"
+              autocomplete="tel"
+              required
+            />
+            <button type="submit" class="btn btn-primary" id="connectBtn">Conectar</button>
+            <button type="button" class="btn btn-ghost" id="logoutBtn">Sair</button>
+          </div>
+          <div class="pairing" id="pairingBox" hidden>
+            <p>Digite este código no celular:</p>
+            <p class="pairing-code" id="pairingCode">----</p>
+          </div>
+        </form>
+
+        <form id="sendForm" class="block">
+          <h3>Destinos e mensagem</h3>
+          <label for="destinations">Números de destino (um por linha, ou separados por vírgula)</label>
+          <textarea
+            id="destinations"
+            name="destinations"
+            rows="5"
+            placeholder="5511888888888&#10;5511777777777&#10;5511666666666"
+            required
+          ></textarea>
+
+          <label for="message">Mensagem</label>
+          <textarea
+            id="message"
+            name="message"
+            rows="4"
+            placeholder="Olá! 👋 Esta é uma mensagem do DisparoDireto."
+            required
+          ></textarea>
+
+          <label for="delayMs">Intervalo entre envios (ms)</label>
+          <input id="delayMs" name="delayMs" type="number" min="500" step="100" value="1500" />
+
+          <div class="row">
+            <button type="submit" class="btn btn-primary" id="sendBtn" disabled>
+              Disparar mensagens
+            </button>
+          </div>
+        </form>
+
+        <div class="block" id="jobBox" hidden>
+          <h3>Progresso do disparo</h3>
+          <div class="progress-track">
+            <div class="progress-fill" id="progressFill"></div>
+          </div>
+          <p id="jobSummary">Aguardando…</p>
+          <ul class="results" id="resultsList"></ul>
+        </div>
+      </section>
+    </main>
+
+    <footer class="footer">
+      <p>DisparoDireto · Baileys open source · pairing code, sem QR</p>
+    </footer>
+
+    <script src="/app.js" type="module"></script>
+  </body>
+</html>

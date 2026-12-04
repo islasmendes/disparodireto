@@ -1,0 +1,28 @@
+{
+  "name": "disparodireto",
+  "version": "1.0.0",
+  "description": "Disparador direto de WhatsApp com Baileys — pairing por código, sem QR",
+  "type": "module",
+  "main": "src/server.js",
+  "scripts": {
+    "start": "node src/server.js",
+    "dev": "node --watch src/server.js"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "keywords": [
+    "whatsapp",
+    "baileys",
+    "disparo",
+    "evolution-api"
+  ],
+  "license": "MIT",
+  "dependencies": {
+    "@hapi/boom": "^9.1.4",
+    "@whiskeysockets/baileys": "^6.7.18",
+    "cors": "^2.8.5",
+    "express": "^4.21.2",
+    "pino": "^9.6.0"
+  }
+}
