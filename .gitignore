@@ -5,3 +5,6 @@ sessions/
 *.log
 .npm/
 dist/
+evolution/.env
+evolution/manager-html/
+evolution/nginx.conf.orig
