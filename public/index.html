@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>DisparoDireto — Robô WhatsApp</title>
+    <meta
+      name="description"
+      content="Robô próprio de disparo WhatsApp com Baileys. Ligue uma vez e envie."
+    />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&family=Syne:wght@600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="/styles.css" />
+  </head>
+  <body>
+    <div class="atmosphere" aria-hidden="true">
+      <div class="orb orb-a"></div>
+      <div class="orb orb-b"></div>
+      <div class="signal-grid"></div>
+    </div>
+
+    <header class="topbar">
+      <a class="logo-mark" href="#topo">DisparoDireto</a>
+      <a class="top-link" href="#robo">Abrir robô</a>
+    </header>
+
+    <main id="topo">
+      <section class="hero">
+        <p class="brand-hero">DisparoDireto</p>
+        <h1>Seu robô de WhatsApp.</h1>
+        <p class="lede">
+          Motor Baileys open source. Ligue o número origem uma vez; depois o robô
+          dispara as mensagens.
+        </p>
+        <div class="cta-row">
+          <a class="btn btn-primary" href="#robo">Ligar robô</a>
+          <a class="btn btn-ghost" href="#como">Como funciona</a>
+        </div>
+        <div class="hero-plane" aria-hidden="true">
+          <svg viewBox="0 0 1200 420" preserveAspectRatio="xMidYMid slice">
+            <defs>
+              <linearGradient id="wave" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" stop-color="#0f6b4c" stop-opacity="0.35" />
+                <stop offset="55%" stop-color="#1f9d6a" stop-opacity="0.55" />
+                <stop offset="100%" stop-color="#8fd9b5" stop-opacity="0.2" />
+              </linearGradient>
+            </defs>
+            <path
+              class="wave-path"
+              fill="url(#wave)"
+              d="M0,260 C180,180 320,320 480,240 C640,160 780,300 960,220 C1080,170 1140,190 1200,160 L1200,420 L0,420 Z"
+            />
+            <path
+              class="wave-path delay"
+              fill="none"
+              stroke="#0f6b4c"
+              stroke-opacity="0.35"
+              stroke-width="2"
+              d="M0,200 C200,120 360,280 540,190 C720,100 860,250 1040,170 C1120,130 1160,140 1200,120"
+            />
+            <g class="pulses">
+              <circle cx="860" cy="150" r="8" fill="#0f6b4c" />
+              <circle class="ring" cx="860" cy="150" r="18" fill="none" stroke="#0f6b4c" />
+              <circle class="ring late" cx="860" cy="150" r="32" fill="none" stroke="#1f9d6a" />
+            </g>
+          </svg>
+        </div>
+      </section>
+
+      <section id="como" class="how">
+        <h2>Robô próprio</h2>
+        <p class="section-copy">
+          Não é API de terceiros. É o nosso serviço com Baileys, sessão no Docker e
+          painel de disparo.
+        </p>
+        <ol class="steps">
+          <li><span>01</span> Informe o número do robô (origem) e clique em Ligar.</li>
+          <li><span>02</span> Na 1ª vez, digite o código no WhatsApp desse número.</li>
+          <li><span>03</span> Destinos + mensagem → o robô envia.</li>
+        </ol>
+      </section>
+
+      <section id="robo" class="panel">
+        <h2>Painel do robô</h2>
+        <p class="section-copy">Controle direto: ligar, enviar, desligar.</p>
+
+        <div class="status-bar" id="statusBar" data-status="disconnected">
+          <span class="status-dot"></span>
+          <span id="statusText">Robô desligado</span>
+        </div>
+
+        <form id="startForm" class="block">
+          <h3>Número do robô (origem)</h3>
+          <label for="origin">DDI + DDD + número (ex.: 5531998600203)</label>
+          <div class="row">
+            <input
+              id="origin"
+              type="tel"
+              inputmode="numeric"
+              value="5531998600203"
+              required
+            />
+            <button type="submit" class="btn btn-primary" id="startBtn">Ligar robô</button>
+            <button type="button" class="btn btn-ghost" id="stopBtn">Desligar</button>
+          </div>
+          <div class="pairing" id="pairingBox" hidden>
+            <p>Código (só na 1ª ligação deste número):</p>
+            <p class="pairing-code" id="pairingCode">----</p>
+            <p class="hint">WhatsApp → Aparelhos conectados → Conectar com número</p>
+          </div>
+        </form>
+
+        <form id="sendForm" class="block">
+          <h3>Enviar mensagem</h3>
+          <label for="destinations">Destino(s)</label>
+          <textarea id="destinations" rows="3" required>5548984199972</textarea>
+
+          <label for="message">Mensagem</label>
+          <textarea id="message" rows="3" required>Olá</textarea>
+
+          <label for="delayMs">Intervalo entre envios (ms)</label>
+          <input id="delayMs" type="number" min="500" step="100" value="1500" />
+
+          <div class="row">
+            <button type="submit" class="btn btn-primary" id="sendBtn" disabled>
+              Robô, enviar
+            </button>
+          </div>
+        </form>
+
+        <div class="block" id="jobBox" hidden>
+          <h3>Resultado</h3>
+          <div class="progress-track"><div class="progress-fill" id="progressFill"></div></div>
+          <p id="jobSummary">—</p>
+          <ul class="results" id="resultsList"></ul>
+          <pre id="lastSend" class="last-send" hidden></pre>
+        </div>
+      </section>
+    </main>
+
+    <footer class="footer">
+      <p>DisparoDireto Robô · Baileys · Docker · API /api/robot/*</p>
+    </footer>
+    <script src="/app.js" type="module"></script>
+  </body>
+</html>

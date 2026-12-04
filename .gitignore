@@ -1,0 +1,10 @@
+node_modules/
+sessions/
+.env
+.DS_Store
+*.log
+.npm/
+dist/
+evolution/.env
+evolution/manager-html/
+evolution/nginx.conf.orig
